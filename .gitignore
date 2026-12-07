@@ -1,0 +1,43 @@
+# Python: кэш и скомпилированные файлы
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Виртуальное окружение
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# Django: локальная база данных, логи, статика и медиа
+*.log
+*.pot
+*.pyc
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+local_settings.py
+
+# Переменные окружения и секреты
+.env
+.env.*
+!.env.example
+
+# Тестирование и покрытие кода
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Настройки редакторов и IDE (VS Code, PyCharm)
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Системные файлы ОС
+.DS_Store
+Thumbs.db

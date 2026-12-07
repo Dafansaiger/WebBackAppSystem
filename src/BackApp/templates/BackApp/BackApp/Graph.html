@@ -1,0 +1,80 @@
+{% extends "BackApp/BackApp/Home.html" %}
+{% block title %}Граф{% endblock %}
+{% block section_title %}Граф{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+
+  <!-- VISUALIZATION SECTION: место для графа -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+      <h3>Визуализация</h3>
+      <p class="text-muted">Место для графика, схемы или интерактивного графа.</p>
+    </div>
+  </div>
+  <!-- END VISUALIZATION SECTION -->
+  
+  <!-- DATA SECTION: сюда попадают все выводимые данные -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+
+      <h3>Данные графа</h3>
+
+      {% if name %}
+        <div class="alert alert-success">Привет, {{ name }}!</div>
+      {% endif %}
+
+      {% if selected_device %}
+        <h5 class="mt-3">Устройства, связанные с «{{ selected_device }}»</h5>
+        {% if connected_devices %}
+          <ul class="list-group mb-3">
+            {% for d in connected_devices %}
+              <li class="list-group-item">{{ d }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted">Связей не найдено.</p>
+        {% endif %}
+      {% endif %}
+
+      {% if all_connections %}
+        <h5 class="mt-3">Все связи устройств</h5>
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr><th>Устройство 1</th><th>Устройство 2</th></tr>
+          </thead>
+          <tbody>
+            {% for a, b in all_connections %}
+              <tr><td>{{ a }}</td><td>{{ b }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+
+      {% if not name and not selected_device and not all_connections %}
+        <p class="text-muted">Таблица, список узлов или другая информация.</p>
+      {% endif %}
+
+    </div>
+  </div>
+  <!-- END DATA SECTION -->
+
+  <!-- FORM SECTION: связи устройств -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">Связи устройств</h5>
+      <form method="post">
+        {% csrf_token %}
+        {{ device_form.as_p }}
+        <button type="submit" name="action" value="device_connections" class="btn btn-primary me-2">Связанные с устройством</button>
+        <button type="submit" name="action" value="all_connections" class="btn btn-secondary">Все связи</button>
+      </form>
+    </div>
+  </div>
+  <!-- END FORM SECTION -->
+
+</div>
+{% endblock %}
+
+
+{% block scripts %}{% endblock %}
