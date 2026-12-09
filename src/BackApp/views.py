@@ -51,3 +51,6 @@ def Graph(request):
             context["all_connections"] = pairs
 
     return render(request, "BackApp/BackApp/Graph.html", context)
+
+def BackApp(request):
+    return render(request, "BackApp/BackApp/BackApp.html")
