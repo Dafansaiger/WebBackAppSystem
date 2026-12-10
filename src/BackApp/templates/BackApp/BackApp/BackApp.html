@@ -32,12 +32,32 @@
     <div class="card-body">
       <h3>Резервное копирование</h3>
 
-      <form method="post">
-        {% csrf_token %}
-        {{ device_form.as_p }}
-        <button type="submit" name="action" value="CopyFrom" class="btn btn-primary me-2">Копировать на выбранное устройство</button>
-        <button type="submit" name="action" value="CopyTo" class="btn btn-secondary">Копировать сюда</button>
-      </form>
+<form method="post" class="mb-4">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label for="{{ backup_form.device.id_for_label }}" class="form-label">{{ backup_form.device.label }}</label>
+        {{ backup_form.device }}
+        {% if backup_form.device.errors %}
+            <div class="text-danger small mt-1">{{ backup_form.device.errors|striptags }}</div>
+        {% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label d-block">{{ backup_form.transfer_type.label }}</label>
+        {% for radio in backup_form.transfer_type %}
+            <div class="form-check">
+                {{ radio.tag }}
+                <label class="form-check-label" for="{{ radio.id_for_label }}">
+                    {{ radio.choice_label }}
+                </label>
+            </div>
+        {% endfor %}
+    </div>
+
+    <button type="submit" name="action" value="copy_to_device" class="btn btn-primary">Копировать на выбранное устройство</button>
+    <button type="submit" name="action" value="copy_here" class="btn btn-secondary">Копировать сюда</button>
+</form>
 
     </div>
       <div class="card-body">
