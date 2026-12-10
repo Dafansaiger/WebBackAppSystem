@@ -9,6 +9,12 @@ class FormFind(forms.Form):
             "placeholder": "Введите имя",
             "class": "form-control"
         }))
+    
+class FormReboot(forms.Form):
+    name = forms.BooleanField(
+        required=False,
+        widget=forms.HiddenInput()
+        )
 
 
 def device_choices():

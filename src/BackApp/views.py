@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from .forms import FormFind, FormDeviceConnections
+from .forms import FormFind, FormDeviceConnections, FormReboot
 from .models import BackAppTransaction
 from django.db.models import Q
 
@@ -53,4 +53,19 @@ def Graph(request):
     return render(request, "BackApp/BackApp/Graph.html", context)
 
 def BackApp(request):
-    return render(request, "BackApp/BackApp/BackApp.html")
+
+    context = {"formreboot": FormReboot(),
+               "device_form": FormDeviceConnections()}
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "reboot":
+            form = FormReboot(request.POST)
+            context["formreboot"] = form
+
+            if form.is_valid():
+                context["Found_devices"] = ""
+
+        
+
+    return render(request, "BackApp/BackApp/BackApp.html",context)

@@ -9,15 +9,41 @@
   <div class="card mb-4 shadow-sm">
     <div class="card-body">
       <h3>Поиск устройства</h3>
-      <p class="text-muted">Поиск, ПРОВЕРКА</p>
+      <p class="text-muted">Последние искомые устройства:</p>
+
+      {% if Found_devices %}
+
+      {% endif %}
+
+      {% if not Found_devices %}
+      <p class="text-muted">Найденные устройства отсутствуют</p>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        {{ formreboot.as_p }}
+        <button type="submit" name="action" value="reboot" class="btn btn-primary me-2">Обновить</button>
+      </form>
+
     </div>
   </div>
 
-  <div class="card mb-4 shadow-sm">
+<div class="card mb-4 shadow-sm">
     <div class="card-body">
       <h3>Резервное копирование</h3>
-      <p class="text-muted">Вбор на основе набора</p>
+
+      <form method="post">
+        {% csrf_token %}
+        {{ device_form.as_p }}
+        <button type="submit" name="action" value="CopyFrom" class="btn btn-primary me-2">Копировать на выбранное устройство</button>
+        <button type="submit" name="action" value="CopyTo" class="btn btn-secondary">Копировать сюда</button>
+      </form>
+
     </div>
+      <div class="card-body">
+      <h5>Замечание:</h5>
+      <p class="text-muted">Не забудьте выбрать на домашней страницы папки для резервного копирования</p>
+      </div>
   </div>
 
 </div>
