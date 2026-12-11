@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from .forms import FormFind, FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
+from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
 from .models import BackAppTransaction
 from django.db.models import Q
 
@@ -34,20 +34,14 @@ def home(request):
 
 def Graph(request):
     context = {
-        "form": FormFind(),
-        "device_form": FormDeviceConnections(),
+        "device_form": FormDeviceConnections()
     }
 
     if request.method == "POST":
         action = request.POST.get("action")
 
-        if action == "find_name":
-            form = FormFind(request.POST)
-            context["form"] = form
-            if form.is_valid():
-                context["name"] = form.cleaned_data["name"]
 
-        elif action == "device_connections":
+        if action == "device_connections":
             device_form = FormDeviceConnections(request.POST)
             context["device_form"] = device_form
             if device_form.is_valid():
