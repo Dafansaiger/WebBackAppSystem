@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from .forms import FormFind, FormDeviceConnections
+from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
 from .models import BackAppTransaction
 from django.db.models import Q
 
@@ -13,25 +13,35 @@ DEVICES_CONNECTIONS = {
 
 
 def home(request):
-    return render(request, "BackApp/BackApp/Home.html")
+    folder_form = FormFolderSettings(initial={
+        "main_folder": request.session.get("main_folder", ""),
+        "archive_folder": request.session.get("archive_folder", ""),
+    })
+    saved = False
+
+    if request.method == "POST" and request.POST.get("action") == "save_folders":
+        folder_form = FormFolderSettings(request.POST)
+        if folder_form.is_valid():
+            request.session["main_folder"] = folder_form.cleaned_data["main_folder"]
+            request.session["archive_folder"] = folder_form.cleaned_data["archive_folder"]
+            saved = True
+
+    return render(request, "BackApp/BackApp/Home.html", {
+        "folder_form": folder_form,
+        "saved": saved,
+    })
 
 
 def Graph(request):
     context = {
-        "form": FormFind(),
-        "device_form": FormDeviceConnections(),
+        "device_form": FormDeviceConnections()
     }
 
     if request.method == "POST":
         action = request.POST.get("action")
 
-        if action == "find_name":
-            form = FormFind(request.POST)
-            context["form"] = form
-            if form.is_valid():
-                context["name"] = form.cleaned_data["name"]
 
-        elif action == "device_connections":
+        if action == "device_connections":
             device_form = FormDeviceConnections(request.POST)
             context["device_form"] = device_form
             if device_form.is_valid():
@@ -51,3 +61,32 @@ def Graph(request):
             context["all_connections"] = pairs
 
     return render(request, "BackApp/BackApp/Graph.html", context)
+
+def BackApp(request):
+
+    context = {"formreboot": FormReboot(),
+                "backup_form": FormBackup(),
+               "device_form": FormDeviceConnections()}
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "reboot":
+            form = FormReboot(request.POST)
+            context["formreboot"] = form
+
+            if form.is_valid():
+                context["Found_devices"] = ""
+
+        elif action in ("copy_to_device", "copy_here"):
+            backup_form = FormBackup(request.POST)
+            context["backup_form"] = backup_form
+            if backup_form.is_valid():
+                device = backup_form.cleaned_data["device"]
+                transfer_type = backup_form.cleaned_data["transfer_type"]
+                mode_label = dict(FormBackup.TRANSFER_CHOICES).get(transfer_type)
+                direction = f"на устройство «{device}»" if action == "copy_to_device" else f"с устройства «{device}» сюда"
+                context["backup_status"] = f"Запущено копирование ({mode_label}) {direction}."
+
+        
+
+    return render(request, "BackApp/BackApp/BackApp.html",context)
