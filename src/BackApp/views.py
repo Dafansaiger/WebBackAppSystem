@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
-from .models import BackAppTransaction
+from .models import BackAppTransaction, BackAppDevice, BackAppFoundDevices, BackAppSelectedForders
 from django.db.models import Q
 
 # ЗАГЛУШКА со связями устройств — замени на запросы к models.py, когда появится модель.
@@ -24,7 +24,20 @@ def home(request):
         if folder_form.is_valid():
             request.session["main_folder"] = folder_form.cleaned_data["main_folder"]
             request.session["archive_folder"] = folder_form.cleaned_data["archive_folder"]
-            saved = True
+            saved = False
+
+            BackAppSelectedForders.objects.all().delete()
+            BackAppSelectedForders.objects.create(
+                MainFolder=folder_form.cleaned_data["main_folder"],
+                ArchiveFolder=folder_form.cleaned_data["archive_folder"]
+            )
+
+            folders  = BackAppSelectedForders.objects.first()
+
+            if ((folders.MainFolder == folder_form.cleaned_data["main_folder"]) & (folders.ArchiveFolder == folder_form.cleaned_data["archive_folder"])):
+                saved = True
+            else:
+                saved = False
 
     return render(request, "BackApp/BackApp/Home.html", {
         "folder_form": folder_form,

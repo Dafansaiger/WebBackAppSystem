@@ -4,6 +4,8 @@ from django.db import models
 
 class BackAppDevice(models.Model):
     Name = models.CharField(max_length=100)
+    SerialNumber = models.CharField(max_length=100)
+
 
 class BackAppTransaction(models.Model):
     FromDevice=models.ForeignKey('BackAppDevice',on_delete=models.CASCADE,related_name="FromDevice")

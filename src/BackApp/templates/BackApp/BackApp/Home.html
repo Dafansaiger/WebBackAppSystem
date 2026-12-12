@@ -50,6 +50,8 @@
             <h3>Выбор папок для копирования</h3>
             {% if saved %}
                 <div class="alert alert-success">Пути к папкам сохранены.</div>
+            {% else %}
+            <div class="alert alert-warning">Пути к папкам не сохранены.</div>
             {% endif %}
 
             <form method="post">
