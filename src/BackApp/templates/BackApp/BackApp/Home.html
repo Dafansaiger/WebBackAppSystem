@@ -48,34 +48,40 @@
 
         <div class="mb-4">
             <h3>Выбор папок для копирования</h3>
+            {% if saved is not None %}
             {% if saved %}
                 <div class="alert alert-success">Пути к папкам сохранены.</div>
-            {% else %}
-            <div class="alert alert-warning">Пути к папкам не сохранены.</div>
+            {% elif not saved %}
+                <div class="alert alert-warning">Пути к папкам не сохранены.</div>
+            {% endif %}
             {% endif %}
 
             <form method="post">
                 {% csrf_token %}
 
-                <div class="mb-3">
-                    <label for="id_main_folder" class="form-label">{{ folder_form.main_folder.label }}</label>
-                    <div class="input-group">
-                        {{ folder_form.main_folder }}
-                        <label class="btn btn-outline-secondary" for="picker_main">Обзор...</label>
-                        <input type="file" id="picker_main" webkitdirectory directory hidden onchange="selectFolder(this, 'id_main_folder')">
-                    </div>
-                </div>
 
-                <div class="mb-3">
-                    <label for="id_archive_folder" class="form-label">{{ folder_form.archive_folder.label }}</label>
-                    <div class="input-group">
-                        {{ folder_form.archive_folder }}
-                        <label class="btn btn-outline-secondary" for="picker_archive">Обзор...</label>
-                        <input type="file" id="picker_archive" webkitdirectory directory hidden onchange="selectFolder(this, 'id_archive_folder')">
-                    </div>
+            <div class="mb-3">
+                <label for="id_main_folder" class="form-label">{{ folder_form.main_folder.label }}</label>
+                <div class="input-group">
+                    {{ folder_form.main_folder }}
+                    <button type="button" class="btn btn-outline-secondary" onclick="selectFolder('id_main_folder')">
+                        Обзор...
+                    </button>
                 </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="id_archive_folder" class="form-label">{{ folder_form.archive_folder.label }}</label>
+                <div class="input-group">
+                    {{ folder_form.archive_folder }}
+                    <button type="button" class="btn btn-outline-secondary" onclick="selectFolder('id_archive_folder')">
+                        Обзор...
+                    </button>
+                </div>
+            </div>
 
                 <button type="submit" name="action" value="save_folders" class="btn btn-primary">Сохранить</button>
+
             </form>
         </div> 
             {% endblock %}
@@ -83,7 +89,18 @@
 
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    {% block scripts %}{% endblock %}
+    {% block scripts %}
+    <script>
+        function selectFolder(inputId) {
+    fetch("{% url 'browse_folder' %}")
+        .then(response => response.json())
+        .then(data => {
+            if (data.path) {
+                document.getElementById(inputId).value = data.path;
+            }
+        });
+}
+    </script>
+    {% endblock %}
 </body>
 </html>

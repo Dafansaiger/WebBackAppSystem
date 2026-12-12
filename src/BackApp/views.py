@@ -2,6 +2,11 @@ from django.shortcuts import render
 from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
 from .models import BackAppTransaction, BackAppDevice, BackAppFoundDevices, BackAppSelectedForders
 from django.db.models import Q
+import os
+import tkinter as tk
+from tkinter import filedialog
+from django.http import JsonResponse
+
 
 # ЗАГЛУШКА со связями устройств — замени на запросы к models.py, когда появится модель.
 DEVICES_CONNECTIONS = {
@@ -11,13 +16,24 @@ DEVICES_CONNECTIONS = {
     "Сервер-1": ["Коммутатор-1"],
 }
 
+def browse_folder(request):
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    root.focus_force()
+
+    folder_path = filedialog.askdirectory(parent=root, title="Выберите папку")
+    root.destroy()
+
+    abs_path = os.path.abspath(os.path.normpath(folder_path)) if folder_path else ""
+    return JsonResponse({"path": abs_path})
+
 
 def home(request):
     folder_form = FormFolderSettings(initial={
         "main_folder": request.session.get("main_folder", ""),
         "archive_folder": request.session.get("archive_folder", ""),
     })
-    saved = False
 
     if request.method == "POST" and request.POST.get("action") == "save_folders":
         folder_form = FormFolderSettings(request.POST)
@@ -26,22 +42,24 @@ def home(request):
             request.session["archive_folder"] = folder_form.cleaned_data["archive_folder"]
             saved = False
 
-            BackAppSelectedForders.objects.all().delete()
-            BackAppSelectedForders.objects.create(
+            BackAppSelectedForders.objects.update_or_create(
                 MainFolder=folder_form.cleaned_data["main_folder"],
                 ArchiveFolder=folder_form.cleaned_data["archive_folder"]
             )
 
-            folders  = BackAppSelectedForders.objects.first()
+            folders  = BackAppSelectedForders.objects.order_by("-Date","-id").first()
 
             if ((folders.MainFolder == folder_form.cleaned_data["main_folder"]) & (folders.ArchiveFolder == folder_form.cleaned_data["archive_folder"])):
                 saved = True
             else:
                 saved = False
 
+        return render(request, "BackApp/BackApp/Home.html", {
+            "folder_form": folder_form,
+            "saved": saved
+        })
     return render(request, "BackApp/BackApp/Home.html", {
-        "folder_form": folder_form,
-        "saved": saved,
+        "folder_form": folder_form
     })
 
 
