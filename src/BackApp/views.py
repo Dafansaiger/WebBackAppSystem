@@ -1,11 +1,12 @@
 from django.shortcuts import render
 from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
-from .models import BackAppTransaction, BackAppDevice, BackAppFoundDevices, BackAppSelectedForders
+from .models import BackAppTransaction, BackAppDevice, BackAppSelectedForders
 from django.db.models import Q
 import os
 import tkinter as tk
 from tkinter import filedialog
 from django.http import JsonResponse
+from .GetUSB import GetDevicesUSB
 
 
 # ЗАГЛУШКА со связями устройств — замени на запросы к models.py, когда появится модель.
@@ -95,9 +96,13 @@ def Graph(request):
 
 def BackApp(request):
 
-    context = {"formreboot": FormReboot(),
-                "backup_form": FormBackup(),
-               "device_form": FormDeviceConnections()}
+    found_devices = request.session.get("found_devices", [])
+
+    context = {
+        "formreboot": FormReboot(),
+        "backup_form": FormBackup(session_devices=found_devices),
+        "Found_devices": found_devices,
+    }
     if request.method == "POST":
         action = request.POST.get("action")
 
@@ -106,18 +111,45 @@ def BackApp(request):
             context["formreboot"] = form
 
             if form.is_valid():
-                context["Found_devices"] = ""
+                pairs = [
+                    {
+                        "Name": d["label"] or d["model"] or d["device"],
+                        "Path": d["mountpoint"],
+                        "SerialNumber": d["serial"],
+                        "Status": "Static",
+                    }
+                    for d in GetDevicesUSB()
+                ]
+                request.session["found_devices"] = pairs
+                context["Found_devices"] = pairs
+                context["backup_form"] = FormBackup(session_devices=pairs)
 
         elif action in ("copy_to_device", "copy_here"):
-            backup_form = FormBackup(request.POST)
+            backup_form = FormBackup(request.POST, session_devices=found_devices)
             context["backup_form"] = backup_form
             if backup_form.is_valid():
-                device = backup_form.cleaned_data["device"]
+                serial_number = backup_form.cleaned_data["device"]
                 transfer_type = backup_form.cleaned_data["transfer_type"]
+                selected_dev = next(
+                    (dev for dev in found_devices if dev.get("SerialNumber") == serial_number),
+                    None
+                )
+                device_name = selected_dev["Name"] if selected_dev else serial_number
+                device_path = selected_dev["Path"] if selected_dev else ""
+
                 mode_label = dict(FormBackup.TRANSFER_CHOICES).get(transfer_type)
-                direction = f"на устройство «{device}»" if action == "copy_to_device" else f"с устройства «{device}» сюда"
+                direction = f"на устройство «{device_name}»" if action == "copy_to_device" else f"с устройства «{device_name}» сюда"
                 context["backup_status"] = f"Запущено копирование ({mode_label}) {direction}."
 
-        
+                print(serial_number, ' ', device_name)
+                if serial_number and selected_dev:
+                    device, created = BackAppDevice.objects.update_or_create(
+                        SerialNumber=serial_number,
+                        defaults={
+                            "Name": device_name,
+                            "Path": device_path,
+                        }
+                    )
 
-    return render(request, "BackApp/BackApp/BackApp.html",context)
+    return render(request, "BackApp/BackApp/BackApp.html", context)
+
