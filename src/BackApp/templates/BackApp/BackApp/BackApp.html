@@ -12,19 +12,11 @@
       <div class="table-responsive mb-3">
         <table class="table table-bordered table-sm align-middle mb-0">
           <thead>
-            <tr>
-              <th>Имя</th>
-              <th>Путь</th>
-              <th>Статус</th>
-            </tr>
+            <tr> <th>Имя</th> <th>Путь</th> <th>Статус</th> </tr>
           </thead>
           <tbody>
             {% for dev in Found_devices %}
-              <tr>
-                <td>{{ dev.Name }}</td>
-                <td>{{ dev.Path }}</td>
-                <td>{{ dev.Status }}</td>
-              </tr>
+              <tr> <td>{{ dev.Name }}</td> <td>{{ dev.Path }}</td> <td>{{ dev.Status }}</td> </tr>
             {% endfor %}
           </tbody>
         </table>

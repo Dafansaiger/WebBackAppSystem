@@ -26,11 +26,24 @@
       {% if selected_device %}
         <h5 class="mt-3">Устройства, связанные с «{{ selected_device }}»</h5>
         {% if connected_devices %}
-          <ul class="list-group mb-3">
-            {% for d in connected_devices %}
-              <li class="list-group-item">{{ d }}</li>
+        <table class="table table-bordered table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Устройство 1</th>
+              <th>Устройство 2</th>
+              <th> Дата </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for devf, devs, date in connected_devices %}
+              <tr>
+                <td>{{ devf }}</td>
+                <td>{{ devs }}</td>
+                <td>{{ date }}</td>
+              </tr>
             {% endfor %}
-          </ul>
+          </tbody>
+        </table>
         {% else %}
           <p class="text-muted">Связей не найдено.</p>
         {% endif %}
@@ -38,13 +51,21 @@
 
       {% if all_connections %}
         <h5 class="mt-3">Все связи устройств</h5>
-        <table class="table table-striped align-middle">
+        <table class="table table-bordered table-sm align-middle mb-0">
           <thead>
-            <tr><th>Устройство 1</th><th>Устройство 2</th></tr>
+            <tr>
+              <th>Устройство 1</th>
+              <th>Устройство 2</th>
+              <th> Дата </th>
+            </tr>
           </thead>
           <tbody>
-            {% for a, b in all_connections %}
-              <tr><td>{{ a }}</td><td>{{ b }}</td></tr>
+            {% for devf, devs, date in all_connections %}
+              <tr>
+                <td>{{ devf }}</td>
+                <td>{{ devs }}</td>
+                <td>{{ date }}</td>
+              </tr>
             {% endfor %}
           </tbody>
         </table>
