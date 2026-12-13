@@ -7,7 +7,6 @@ import psutil
 
 
 def get_drive_details(part) -> dict:
-    """Дополняет объект раздела psutil названием, меткой тома и серийным номером."""
     system = platform.system()
     info = {
         "device": part.device,
@@ -18,7 +17,6 @@ def get_drive_details(part) -> dict:
     }
 
     if system == "Windows":
-        # 1. Быстро получаем метку тома (имя раздела в Проводнике) через WinAPI
         buf = ctypes.create_unicode_buffer(1024)
         ctypes.windll.kernel32.GetVolumeInformationW(
             ctypes.c_wchar_p(part.mountpoint), buf, ctypes.sizeof(buf),
@@ -26,7 +24,6 @@ def get_drive_details(part) -> dict:
         )
         info["label"] = buf.value or None
 
-        # 2. За один вызов PowerShell берём модель и серийник физического диска
         letter = part.device.rstrip("\\:")
         ps_cmd = (
             f"$d = Get-Partition -DriveLetter '{letter}' -ErrorAction SilentlyContinue | Get-Disk; "
@@ -42,7 +39,6 @@ def get_drive_details(part) -> dict:
             info["serial"] = (data.get("serial") or "").strip() or None
 
     elif system == "Linux":
-        # lsblk отдаёт MODEL, LABEL и SERIAL для конкретного раздела
         res = subprocess.run(
             ["lsblk", "-J", "-o", "MODEL,LABEL,SERIAL", part.device],
             capture_output=True, text=True
@@ -54,7 +50,7 @@ def get_drive_details(part) -> dict:
                 info["label"] = devs[0].get("label")
                 info["serial"] = (devs[0].get("serial") or "").strip() or None
 
-    elif system == "Darwin":  # macOS
+    elif system == "Darwin":  
         info["label"] = os.path.basename(part.mountpoint)
         res = subprocess.run(
             ["diskutil", "info", part.device],

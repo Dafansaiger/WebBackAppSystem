@@ -2,7 +2,6 @@ from django import forms
 
 from django.forms import formset_factory
 
-# 1. Описываем одну строку таблицы
 class DeviceRowForm(forms.Form):
     name = forms.CharField(
         label="Имя",
@@ -20,7 +19,6 @@ class DeviceRowForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
-# 2. Создаём сложный тип — набор строк таблицы
 DeviceTableFormSet = formset_factory(DeviceRowForm, extra=0)
 
 class FormFolderSettings(forms.Form):
@@ -51,8 +49,6 @@ class FormReboot(forms.Form):
 
 
 def device_choices():
-    # Автоматически подхватит модель Device из models.py, если она есть;
-    # пока её нет — используется заглушка.
     try:
         from .models import BackAppDevice
         names = list(BackAppDevice.objects.values_list("Name", flat=True))
@@ -77,7 +73,6 @@ class FormDeviceConnections(forms.Form):
                 serial = str(dev.get("SerialNumber", ""))
                 name = dev.get("Name", "")
                 if serial:
-                    # В value кладём серийный номер, в текст — Имя + Путь
                     base_choices.append((serial, f'{name} ({dev["Path"]})'))
             
             self.fields["device"].choices = base_choices

@@ -9,7 +9,6 @@ from django.http import JsonResponse
 from .GetUSB import GetDevicesUSB
 
 
-# ЗАГЛУШКА со связями устройств — замени на запросы к models.py, когда появится модель.
 DEVICES_CONNECTIONS = {
     "Компьютер-1": ["Коммутатор-1", "Принтер-1"],
     "Компьютер-2": ["Коммутатор-1"],
