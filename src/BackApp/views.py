@@ -7,7 +7,8 @@ import tkinter as tk
 from tkinter import filedialog
 from django.http import JsonResponse
 from .GetUSB import GetDevicesUSB
-
+from .GetComputer import get_system_info
+from .CopyToFrom import CopyFROMMY, CopyTOMY
 
 DEVICES_CONNECTIONS = {
     "Компьютер-1": ["Коммутатор-1", "Принтер-1"],
@@ -78,7 +79,7 @@ def Graph(request):
             if device_form.is_valid():
                 device = device_form.cleaned_data["device"]
                 context["selected_device"] = device
-                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__Name=device)|Q(ToDevice__Name=device)).values_list('FromDevice__Name','ToDevice__Name')
+                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__Name=device)|Q(ToDevice__Name=device)).values_list('FromDevice__Name','ToDevice__Name','Date')
 
         elif action == "all_connections":
             seen = set()
@@ -89,7 +90,7 @@ def Graph(request):
                     if pair not in seen:
                         seen.add(pair)
                         pairs.append((device, other))
-            context["all_connections"] = pairs
+            context["all_connections"] = BackAppTransaction.objects.all().values_list('FromDevice__Name','ToDevice__Name','Date')
 
     return render(request, "BackApp/BackApp/Graph.html", context)
 
@@ -141,14 +142,52 @@ def BackApp(request):
                 context["backup_status"] = f"Запущено копирование ({mode_label}) {direction}."
 
                 print(serial_number, ' ', device_name)
+                device = None
                 if serial_number and selected_dev:
-                    device, created = BackAppDevice.objects.update_or_create(
+                    device, _ = BackAppDevice.objects.update_or_create(
                         SerialNumber=serial_number,
                         defaults={
                             "Name": device_name,
                             "Path": device_path,
                         }
                     )
+                thisdevice = get_system_info()
+                devicethis, _ = BackAppDevice.objects.update_or_create(
+                    SerialNumber=thisdevice["motherboard_serial"],
+                    defaults={
+                        "Name": thisdevice["hostname"],
+                        "Path": "Main"
+                    }
+                )
+
+                folders = BackAppSelectedForders.objects.order_by("-Date", "-id").first()
+                if folders and device_path and device:
+                    tasks = []
+                    if transfer_type in ("main", "both") and folders.MainFolder:
+                        tasks.append((
+                            folders.MainFolder,
+                            os.path.join(device_path, os.path.basename(os.path.normpath(folders.MainFolder)))
+                        ))
+                    if transfer_type in ("archive", "both") and folders.ArchiveFolder:
+                        tasks.append((
+                            folders.ArchiveFolder,
+                            os.path.join(device_path, os.path.basename(os.path.normpath(folders.ArchiveFolder)))
+                        ))
+
+                    for local_path, remote_path in tasks:
+                        if action == "copy_to_device":
+                            code = CopyFROMMY(local_path, remote_path)
+                            from_dev, to_dev = devicethis, device
+                        else:
+                            code = CopyTOMY(local_path, remote_path)
+                            from_dev, to_dev = device, devicethis
+                        print("DEBUG:", "folders=", folders, "device=", device, "tasks=", tasks)
+                        if code is not None and code < 8:
+                            BackAppTransaction.objects.create(
+                                FromDevice=from_dev,
+                                ToDevice=to_dev,
+                            )
+
 
     return render(request, "BackApp/BackApp/BackApp.html", context)
 
