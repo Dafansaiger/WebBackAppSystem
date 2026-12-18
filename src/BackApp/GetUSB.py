@@ -5,7 +5,6 @@ import platform
 import subprocess
 import psutil
 
-
 def get_drive_details(part) -> dict:
     system = platform.system()
     info = {

@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
-from .models import BackAppTransaction, BackAppDevice, BackAppSelectedForders
+from .models import BackAppTransaction, BackAppDevice, BackAppSelectedForders, BackAppDeviceView
 from django.db.models import Q
 import os
 import tkinter as tk
@@ -10,13 +10,6 @@ from .GetUSB import GetDevicesUSB
 from .GetComputer import get_system_info
 from .CopyToFrom import CopyFROMMY, CopyTOMY
 
-DEVICES_CONNECTIONS = {
-    "Компьютер-1": ["Коммутатор-1", "Принтер-1"],
-    "Компьютер-2": ["Коммутатор-1"],
-    "Коммутатор-1": ["Компьютер-1", "Компьютер-2", "Сервер-1"],
-    "Сервер-1": ["Коммутатор-1"],
-}
-
 def browse_folder(request):
     root = tk.Tk()
     root.withdraw()
@@ -25,53 +18,45 @@ def browse_folder(request):
 
     folder_path = filedialog.askdirectory(parent=root, title="Выберите папку")
     root.destroy()
-
     abs_path = os.path.abspath(os.path.normpath(folder_path)) if folder_path else ""
     return JsonResponse({"path": abs_path})
 
-
 def home(request):
+
     folder_form = FormFolderSettings(initial={
         "main_folder": request.session.get("main_folder", ""),
         "archive_folder": request.session.get("archive_folder", ""),
     })
+    context = {
+        "folder_form": folder_form
+    }
 
     if request.method == "POST" and request.POST.get("action") == "save_folders":
         folder_form = FormFolderSettings(request.POST)
         if folder_form.is_valid():
-            request.session["main_folder"] = folder_form.cleaned_data["main_folder"]
-            request.session["archive_folder"] = folder_form.cleaned_data["archive_folder"]
+            main = folder_form.cleaned_data["main_folder"]
+            archive = folder_form.cleaned_data["archive_folder"]
+            
+            request.session["main_folder"] = main
+            request.session["archive_folder"] = archive
             saved = False
 
             BackAppSelectedForders.objects.update_or_create(
-                MainFolder=folder_form.cleaned_data["main_folder"],
-                ArchiveFolder=folder_form.cleaned_data["archive_folder"]
+                MainFolder=main,
+                ArchiveFolder=archive
             )
 
             folders  = BackAppSelectedForders.objects.order_by("-Date","-id").first()
+        context["saved"] = ((folders.MainFolder == main)&(folders.ArchiveFolder == archive))
 
-            if ((folders.MainFolder == folder_form.cleaned_data["main_folder"]) & (folders.ArchiveFolder == folder_form.cleaned_data["archive_folder"])):
-                saved = True
-            else:
-                saved = False
-
-        return render(request, "BackApp/BackApp/Home.html", {
-            "folder_form": folder_form,
-            "saved": saved
-        })
-    return render(request, "BackApp/BackApp/Home.html", {
-        "folder_form": folder_form
-    })
+    return render(request, "BackApp/BackApp/Home.html", context=context)
 
 
 def Graph(request):
-    context = {
-        "device_form": FormDeviceConnections()
-    }
+    context = { "device_form": FormDeviceConnections()}
 
     if request.method == "POST":
         action = request.POST.get("action")
-
 
         if action == "device_connections":
             device_form = FormDeviceConnections(request.POST)
@@ -79,18 +64,10 @@ def Graph(request):
             if device_form.is_valid():
                 device = device_form.cleaned_data["device"]
                 context["selected_device"] = device
-                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__Name=device)|Q(ToDevice__Name=device)).values_list('FromDevice__Name','ToDevice__Name','Date')
+                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__Name=device)|Q(ToDevice__Name=device)).values_list('FromDevice__ViewedDevice__Name','ToDevice__ViewedDevice__Name','Date')
 
         elif action == "all_connections":
-            seen = set()
-            pairs = []
-            for device, links in DEVICES_CONNECTIONS.items():
-                for other in links:
-                    pair = tuple(sorted((device, other)))
-                    if pair not in seen:
-                        seen.add(pair)
-                        pairs.append((device, other))
-            context["all_connections"] = BackAppTransaction.objects.all().values_list('FromDevice__Name','ToDevice__Name','Date')
+            context["all_connections"] = BackAppTransaction.objects.all().values_list('FromDevice__ViewedDevice__Name','ToDevice__ViewedDevice__Name','Date')
 
     return render(request, "BackApp/BackApp/Graph.html", context)
 
@@ -122,6 +99,7 @@ def BackApp(request):
                 ]
                 request.session["found_devices"] = pairs
                 context["Found_devices"] = pairs
+
                 context["backup_form"] = FormBackup(session_devices=pairs)
 
         elif action in ("copy_to_device", "copy_here"):
@@ -130,10 +108,7 @@ def BackApp(request):
             if backup_form.is_valid():
                 serial_number = backup_form.cleaned_data["device"]
                 transfer_type = backup_form.cleaned_data["transfer_type"]
-                selected_dev = next(
-                    (dev for dev in found_devices if dev.get("SerialNumber") == serial_number),
-                    None
-                )
+                selected_dev = next((dev for dev in found_devices if dev.get("SerialNumber") == serial_number),None)
                 device_name = selected_dev["Name"] if selected_dev else serial_number
                 device_path = selected_dev["Path"] if selected_dev else ""
 
@@ -141,22 +116,20 @@ def BackApp(request):
                 direction = f"на устройство «{device_name}»" if action == "copy_to_device" else f"с устройства «{device_name}» сюда"
                 context["backup_status"] = f"Запущено копирование ({mode_label}) {direction}."
 
-                print(serial_number, ' ', device_name)
                 device = None
                 if serial_number and selected_dev:
                     device, _ = BackAppDevice.objects.update_or_create(
                         SerialNumber=serial_number,
                         defaults={
-                            "Name": device_name,
-                            "Path": device_path,
+                            "Name": device_name
                         }
                     )
+
                 thisdevice = get_system_info()
                 devicethis, _ = BackAppDevice.objects.update_or_create(
                     SerialNumber=thisdevice["motherboard_serial"],
                     defaults={
-                        "Name": thisdevice["hostname"],
-                        "Path": "Main"
+                        "Name": thisdevice["hostname"]
                     }
                 )
 
@@ -175,13 +148,28 @@ def BackApp(request):
                         ))
 
                     for local_path, remote_path in tasks:
+
+                        ViewDevicethis = BackAppDeviceView.objects.update_or_create(
+                                BaseDevice=devicethis,
+                                ViewedDevice=devicethis,
+                                Path="",
+                                RelPath=local_path
+                        )
+
+                        ViewDevice = BackAppDeviceView.objects.update_or_create(
+                                BaseDevice=devicethis,
+                                ViewedDevice=device,
+                                Path="",
+                                RelPath=remote_path
+                        )
+
                         if action == "copy_to_device":
                             code = CopyFROMMY(local_path, remote_path)
-                            from_dev, to_dev = devicethis, device
+                            from_dev, to_dev = ViewDevicethis, ViewDevice
                         else:
                             code = CopyTOMY(local_path, remote_path)
-                            from_dev, to_dev = device, devicethis
-                        print("DEBUG:", "folders=", folders, "device=", device, "tasks=", tasks)
+                            from_dev, to_dev = ViewDevice, ViewDevicethis
+
                         if code is not None and code < 8:
                             BackAppTransaction.objects.create(
                                 FromDevice=from_dev,
