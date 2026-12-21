@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "WebBackAppSystem"
+version = "0.3"
+description = "Пакет WebBackAppSystemn"
+
+[tool.setuptools]
+packages = ['BackApp']

@@ -1,5 +1,4 @@
 from BackApp.GetUSB import GetDevicesUSB
-from pathlib import Path
 
 def test_GetDevicesUSB():
     assert bool(GetDevicesUSB())
