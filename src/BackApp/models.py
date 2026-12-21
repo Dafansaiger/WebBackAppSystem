@@ -5,6 +5,18 @@ from django.db import models
 class Status(models.Model):
     Name = models.CharField(max_length=100)
 
+    @classmethod
+    def GetStaticStatus(cls):
+        return(cls.objects.get_or_create(Name='Static')[0])
+
+    @classmethod
+    def GetDynamicStatus(cls):
+        return(cls.objects.get_or_create(Name='Dynamic')[0])
+
+    @classmethod
+    def GetNoneStatus(cls):
+        return(cls.objects.get_or_create(Name='None')[0])
+
 class BackAppDevice(models.Model):
     Name = models.CharField(max_length=100)
     SerialNumber = models.CharField(max_length=100,default="")

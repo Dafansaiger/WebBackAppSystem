@@ -41,3 +41,7 @@ htmlcov/
 # Системные файлы ОС
 .DS_Store
 Thumbs.db
+
+# bat-ники для запуска и миграции
+rs.bat
+rsmig.bat

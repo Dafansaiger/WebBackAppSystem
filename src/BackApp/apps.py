@@ -1,4 +1,10 @@
 from django.apps import AppConfig
+from django.db.models.signals import post_migrate
+
+def SetDefaultStatus(sender, **kwargs):
+    from .models import Status
+    for name in ['Static','Dynamic','None']:
+        Status.objects.get_or_create(Name = name)
 
 
 class BackappConfig(AppConfig):
@@ -6,5 +12,4 @@ class BackappConfig(AppConfig):
     name = 'BackApp'
 
     def ready(self):
-        print("shalom")
-        pass
+        post_migrate.connect(SetDefaultStatus,sender=self)

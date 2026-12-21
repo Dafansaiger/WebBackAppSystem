@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from .forms import FormDeviceConnections, FormReboot, FormFolderSettings, FormBackup
-from .models import BackAppTransaction, BackAppDevice, BackAppSelectedForders, BackAppDeviceView
+from .models import BackAppTransaction, BackAppDevice, BackAppSelectedForders, BackAppDeviceView, Status
 from django.db.models import Q
 import os
 import tkinter as tk
@@ -9,6 +9,8 @@ from django.http import JsonResponse
 from .GetUSB import GetDevicesUSB
 from .GetComputer import get_system_info
 from .CopyToFrom import CopyFROMMY, CopyTOMY
+from pathlib import Path
+import os
 
 def browse_folder(request):
     root = tk.Tk()
@@ -34,9 +36,10 @@ def home(request):
     if request.method == "POST" and request.POST.get("action") == "save_folders":
         folder_form = FormFolderSettings(request.POST)
         if folder_form.is_valid():
+            
             main = folder_form.cleaned_data["main_folder"]
             archive = folder_form.cleaned_data["archive_folder"]
-            
+
             request.session["main_folder"] = main
             request.session["archive_folder"] = archive
             saved = False
@@ -64,10 +67,10 @@ def Graph(request):
             if device_form.is_valid():
                 device = device_form.cleaned_data["device"]
                 context["selected_device"] = device
-                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__Name=device)|Q(ToDevice__Name=device)).values_list('FromDevice__ViewedDevice__Name','ToDevice__ViewedDevice__Name','Date')
+                context["connected_devices"] = BackAppTransaction.objects.filter(Q(FromDevice__ViewedDevice__Name=device)|Q(ToDevice__ViewedDevice__Name=device)).values_list('FromDevice__ViewedDevice__Name','FromDevice__RelPath','ToDevice__ViewedDevice__Name','ToDevice__RelPath','Date')
 
         elif action == "all_connections":
-            context["all_connections"] = BackAppTransaction.objects.all().values_list('FromDevice__ViewedDevice__Name','ToDevice__ViewedDevice__Name','Date')
+            context["all_connections"] = BackAppTransaction.objects.all().values_list('FromDevice__ViewedDevice__Name','FromDevice__RelPath','ToDevice__ViewedDevice__Name','ToDevice__RelPath','Date')
 
     return render(request, "BackApp/BackApp/Graph.html", context)
 
@@ -121,7 +124,8 @@ def BackApp(request):
                     device, _ = BackAppDevice.objects.update_or_create(
                         SerialNumber=serial_number,
                         defaults={
-                            "Name": device_name
+                            "Name": device_name,
+                            "Status": Status.GetStaticStatus()
                         }
                     )
 
@@ -129,7 +133,8 @@ def BackApp(request):
                 devicethis, _ = BackAppDevice.objects.update_or_create(
                     SerialNumber=thisdevice["motherboard_serial"],
                     defaults={
-                        "Name": thisdevice["hostname"]
+                        "Name": thisdevice["hostname"],
+                        "Status": Status.GetStaticStatus()
                     }
                 )
 
@@ -149,18 +154,20 @@ def BackApp(request):
 
                     for local_path, remote_path in tasks:
 
-                        ViewDevicethis = BackAppDeviceView.objects.update_or_create(
+                        devicethis_path = Path(local_path).anchor
+
+                        ViewDevicethis,_ = BackAppDeviceView.objects.update_or_create(
                                 BaseDevice=devicethis,
                                 ViewedDevice=devicethis,
-                                Path="",
-                                RelPath=local_path
+                                Path=devicethis_path,
+                                RelPath=os.path.splitdrive(local_path)[1]
                         )
 
-                        ViewDevice = BackAppDeviceView.objects.update_or_create(
+                        ViewDevice,_ = BackAppDeviceView.objects.update_or_create(
                                 BaseDevice=devicethis,
                                 ViewedDevice=device,
-                                Path="",
-                                RelPath=remote_path
+                                Path=device_path,
+                                RelPath=os.path.splitdrive(remote_path)[1]
                         )
 
                         if action == "copy_to_device":

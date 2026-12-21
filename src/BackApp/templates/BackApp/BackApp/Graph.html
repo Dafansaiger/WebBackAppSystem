@@ -29,16 +29,16 @@
         <table class="table table-bordered table-sm align-middle mb-0">
           <thead>
             <tr>
-              <th>Устройство 1</th>
-              <th>Устройство 2</th>
+              <th colspan="2"><center> Устройство 1 / Путь </center></th>
+              <th colspan="2"><center>Устройство 2 / Путь </center></th>
               <th> Дата </th>
             </tr>
           </thead>
           <tbody>
-            {% for devf, devs, date in connected_devices %}
+            {% for devf, pathf, devs, paths, date in connected_devices %}
               <tr>
-                <td>{{ devf }}</td>
-                <td>{{ devs }}</td>
+                <td>{{ devf }} </td> <td> {{ pathf }}</td>
+                <td>{{ devs }} </td> <td> {{ paths }}</td>
                 <td>{{ date }}</td>
               </tr>
             {% endfor %}
@@ -54,16 +54,16 @@
         <table class="table table-bordered table-sm align-middle mb-0">
           <thead>
             <tr>
-              <th>Устройство 1</th>
-              <th>Устройство 2</th>
+              <th colspan="2"><center> Устройство 1 / Путь </center></th>
+              <th colspan="2"><center>Устройство 2 / Путь </center></th>
               <th> Дата </th>
             </tr>
           </thead>
           <tbody>
-            {% for devf, devs, date in all_connections %}
+         {% for devf, pathf, devs, paths, date in all_connections %}
               <tr>
-                <td>{{ devf }}</td>
-                <td>{{ devs }}</td>
+                <td>{{ devf }} </td> <td> {{ pathf }}</td>
+                <td>{{ devs }} </td> <td> {{ paths }}</td>
                 <td>{{ date }}</td>
               </tr>
             {% endfor %}
