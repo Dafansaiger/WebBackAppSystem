@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebBackAppSystem — Обзор проекта</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <h1>WebBackAppSystem</h1>
+      <p>Децентрализованная система локального резервного копирования с веб-интерфейсом на Django и визуализацией связей устройств.</p>
+      <a class="btn" href="https://github.com/Dafansaiger/WebBackAppSystem" target="_blank" rel="noopener">Открыть на GitHub</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card">
+      <h2>О проекте</h2>
+      <p>Приложение позволяет создавать резервные копии папок между локальными дисками и внешними накопителями без использования облачных сервисов.</p>
+      <ul>
+        <li><strong>Выбор папок:</strong> указание основной и архивной директорий на главной странице.</li>
+        <li><strong>Копирование:</strong> выбор режима (основная папка, архив или оба каталога) и перенос файлов.</li>
+        <li><strong>Граф связей:</strong> просмотр всех операций копирования или истории конкретного устройства.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Варианты использования (UML)</h2>
+      <img src="uml.jpg" alt="UML диаграмма вариантов использования">
+      <div class="caption">Рис. 1. Сценарии взаимодействия пользователя, веб-интерфейса и базы данных.</div>
+      <ul>
+        <li><strong>Главная страница:</strong> ввод основной и архивной папок и сохранение путей в БД.</li>
+        <li><strong>Страница копирования:</strong> поиск устройств, выбор режима и запись транзакции в БД.</li>
+        <li><strong>Страница графа:</strong> построение схемы всех связей или связей выбранного устройства.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>База данных (ER-диаграмма)</h2>
+      <img src="er.jpg" alt="ER-диаграмма базы данных">
+      <div class="caption">Рис. 2. Таблицы базы данных проекта.</div>
+      <ul>
+        <li><strong>BackAppDevice:</strong> данные об устройствах (<code>id</code>, <code>Name</code>, <code>Path</code>, <code>SerialNumber</code>).</li>
+        <li><strong>BackAppTransaction:</strong> история копирований между устройствами (<code>FromDevice_id</code>, <code>ToDevice_id</code>, <code>Date</code>).</li>
+        <li><strong>BackAppSelectedForders:</strong> сохранённые пути основной и архивной папок (<code>MainFolder</code>, <code>ArchiveFolder</code>, <code>Date</code>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Запуск проекта</h2>
+      <pre>git clone https://github.com/Dafansaiger/WebBackAppSystem.git
+cd WebBackAppSystem
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver</pre>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      WebBackAppSystem • <a href="https://github.com/Dafansaiger/WebBackAppSystem" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </footer>
+
+</body>
+</html>
